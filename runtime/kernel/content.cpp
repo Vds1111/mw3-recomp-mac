@@ -686,7 +686,7 @@ std::vector<kernel::ContentFile> kernel::DownloadedContentFiles()
 const fs::path& kernel::SaveRoot()
 {
     // Beside the runtime, not inside the game root: the game root is the disc.
-    static const fs::path root = fs::path("saves");
+    static const fs::path root = []() { const char* h = std::getenv("HOME"); return h ? fs::path(h) / "Documents" / "MW3 Save" : fs::path("saves"); }();
     return root;
 }
 

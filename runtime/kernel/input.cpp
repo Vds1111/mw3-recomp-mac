@@ -47,6 +47,44 @@
 
 #ifdef _WIN32
 #include <windows.h>
+#elif defined(__APPLE__)
+#include <SDL3/SDL.h>
+enum {
+    VK_BACK = 0x08, VK_TAB = 0x09, VK_RETURN = 0x0D, VK_SHIFT = 0x10,
+    VK_CONTROL = 0x11, VK_MENU = 0x12, VK_ESCAPE = 0x1B, VK_SPACE = 0x20,
+    VK_LEFT = 0x25, VK_UP = 0x26, VK_RIGHT = 0x27, VK_DOWN = 0x28,
+    VK_F1 = 0x70, VK_F2 = 0x71, VK_F3 = 0x72, VK_F4 = 0x73,
+    VK_F5 = 0x74, VK_F6 = 0x75, VK_F7 = 0x76, VK_F8 = 0x77,
+    VK_F9 = 0x78, VK_F10 = 0x79, VK_F11 = 0x7A, VK_F12 = 0x7B,
+    VK_OEM_3 = 0xC0
+};
+static inline short GetAsyncKeyState(int vk)
+{
+    int n = 0;
+    const bool* k = SDL_GetKeyboardState(&n);
+    if (!k) return 0;
+    auto has = [&](SDL_Scancode sc) { return sc < n && k[sc]; };
+    bool down = false;
+    if (vk >= 'A' && vk <= 'Z') down = has(SDL_Scancode(SDL_SCANCODE_A + (vk - 'A')));
+    else if (vk >= '0' && vk <= '9') down = has(vk == '0' ? SDL_SCANCODE_0 : SDL_Scancode(SDL_SCANCODE_1 + (vk - '1')));
+    else switch (vk) {
+        case VK_BACK:    down = has(SDL_SCANCODE_BACKSPACE); break;
+        case VK_TAB:     down = has(SDL_SCANCODE_TAB); break;
+        case VK_RETURN:  down = has(SDL_SCANCODE_RETURN) || has(SDL_SCANCODE_KP_ENTER); break;
+        case VK_SHIFT:   down = has(SDL_SCANCODE_LSHIFT) || has(SDL_SCANCODE_RSHIFT); break;
+        case VK_CONTROL: down = has(SDL_SCANCODE_LCTRL) || has(SDL_SCANCODE_RCTRL); break;
+        case VK_MENU:    down = has(SDL_SCANCODE_LALT) || has(SDL_SCANCODE_RALT); break;
+        case VK_ESCAPE:  down = has(SDL_SCANCODE_ESCAPE); break;
+        case VK_SPACE:   down = has(SDL_SCANCODE_SPACE); break;
+        case VK_LEFT:    down = has(SDL_SCANCODE_LEFT); break;
+        case VK_UP:      down = has(SDL_SCANCODE_UP); break;
+        case VK_RIGHT:   down = has(SDL_SCANCODE_RIGHT); break;
+        case VK_DOWN:    down = has(SDL_SCANCODE_DOWN); break;
+        case VK_OEM_3:   down = has(SDL_SCANCODE_GRAVE); break;
+        default: break;
+    }
+    return down ? short(0x8000) : 0;
+}
 #endif
 
 namespace
@@ -241,7 +279,7 @@ namespace
         return menu ? BTN_B : BTN_START;
     }
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
     // WASD and the mouse on user 0's sticks and triggers: Windows only, and
     // only while the game's window has the keyboard (XamInputGetState).
     void KeyboardMoveAxes(int16_t& lx, int16_t& ly)
@@ -478,7 +516,7 @@ namespace
     // keys count, and when, is still XamInputGetState's business.
     bool KeyboardStandsIn()
     {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
         return SDL_WasInit(SDL_INIT_VIDEO) != 0;
 #else
         return false;
@@ -841,7 +879,7 @@ PPC_FUNC(__imp__XamInputGetState)
         {
             const bool menu = MenuUp(base);
             b |= EscapeButton(menu);
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
             // The mouse answers only while the window has it, a scripted one
             // whenever the script says. Under the scoreboard it is the
             // world's, as the controller is.

@@ -53,7 +53,7 @@ namespace vk::bindings
     constexpr uint32_t kImages = 0, kSamplers = 1;
     constexpr uint32_t kImageKinds = 3;          // 2D, cube, volume: the stand-ins
     constexpr uint32_t kImageCount = 65536;
-    constexpr uint32_t kSamplerCount = 4096;
+    constexpr uint32_t kSamplerCount = 1024;
     // A slot's word in the record: the image's index, then the sampler's.
     constexpr uint32_t kHandleImageBits = 16;
 

@@ -6,6 +6,16 @@
 #include <windows.h>
 #else
 #include <sys/socket.h>
+#ifdef __APPLE__
+#include <fcntl.h>
+#ifndef SOCK_NONBLOCK
+#define SOCK_NONBLOCK 0
+#endif
+#ifndef SOCK_CLOEXEC
+#define SOCK_CLOEXEC 0
+#endif
+#define accept4(fd, addr, len, flags) accept((fd), (addr), (len))
+#endif
 #include <sys/un.h>
 #include <unistd.h>
 #endif

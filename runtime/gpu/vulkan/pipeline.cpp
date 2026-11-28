@@ -577,6 +577,15 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
         if (!missing && diag::Flag("MW2_TEST_REFUSE_DEVICE")) missing = "descriptor indexing (MW2_TEST_REFUSE_DEVICE)";
         if (missing)
         {
+            LOGW("vulkan: limits img=(%u,%u) samp=(%u,%u) buf=(%u,%u) res=%u pool=%u",
+                 limits.maxPerStageDescriptorUpdateAfterBindSampledImages,
+                 limits.maxDescriptorSetUpdateAfterBindSampledImages,
+                 limits.maxPerStageDescriptorUpdateAfterBindSamplers,
+                 limits.maxDescriptorSetUpdateAfterBindSamplers,
+                 limits.maxPerStageDescriptorUpdateAfterBindStorageBuffers,
+                 limits.maxDescriptorSetUpdateAfterBindStorageBuffers,
+                 limits.maxPerStageUpdateAfterBindResources,
+                 limits.maxUpdateAfterBindDescriptorsInAllPools);
             g.refusal = missing;
             LOGW("vulkan: the device lacks %s, which the renderer needs", missing);
             LOGW("device: %s; refused: it lacks %s", g.deviceClass.c_str(), missing);

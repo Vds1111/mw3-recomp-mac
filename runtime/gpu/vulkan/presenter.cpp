@@ -220,7 +220,7 @@ namespace
 
     Presenter g;
 
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
     // The mouse (presenter.h). Windows only, as reading it is, and a Windows
     // window is SDL's.
     struct WindowMouse
@@ -355,10 +355,10 @@ namespace
     bool InstanceHasExtension(const char* name)
     {
         uint32_t count = 0;
-        if (vkEnumerateInstanceExtensionProperties(name, &count, nullptr) != VK_SUCCESS || !count)
+        if (vkEnumerateInstanceExtensionProperties(nullptr, &count, nullptr) != VK_SUCCESS || !count)
             return false;
         std::vector<VkExtensionProperties> offered(count);
-        if (vkEnumerateInstanceExtensionProperties(name, &count, offered.data()) != VK_SUCCESS)
+        if (vkEnumerateInstanceExtensionProperties(nullptr, &count, offered.data()) != VK_SUCCESS)
             return false;
         for (const auto& e : offered)
             if (std::strcmp(e.extensionName, name) == 0) return true;
@@ -430,6 +430,22 @@ namespace
         const bool validating = Validating();
         if (validating) extensions.push_back(VK_EXT_DEBUG_UTILS_EXTENSION_NAME);
 
+#ifdef __APPLE__
+        if (InstanceHasExtension("VK_KHR_portability_enumeration"))
+            extensions.push_back("VK_KHR_portability_enumeration");
+        std::vector<const char*> filtered;
+        for (const char* ext : extensions) {
+            if (InstanceHasExtension(ext)) {
+                bool dup = false;
+                for (const char* fext : filtered)
+                    if (std::strcmp(fext, ext) == 0) { dup = true; break; }
+                if (!dup) filtered.push_back(ext);
+            } else {
+                LOGW("vulkan: skipping unsupported instance extension %s", ext);
+            }
+        }
+        extensions = std::move(filtered);
+#endif
         VkInstanceCreateInfo info{ VK_STRUCTURE_TYPE_INSTANCE_CREATE_INFO };
         for (const char* ext : extensions) {
             if (std::strcmp(ext, "VK_KHR_portability_enumeration") == 0) {
@@ -1310,7 +1326,7 @@ namespace
             Letterbox(shown.width, shown.height, blit.dstOffsets[0], blit.dstOffsets[1]);
             frameFrom = blit.dstOffsets[0];
             frameTo = blit.dstOffsets[1];
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
             {
                 // Where a menu's pointer is on the frame (TakeMouse).
                 std::lock_guard lock(g_mouse.lock);
@@ -1502,7 +1518,7 @@ namespace
         }
         if (g.instance) vkDestroyInstance(g.instance, nullptr);
 #ifdef MW2_USE_SDL
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
         SDL_RemoveEventWatch(WatchMouse, nullptr);
 #endif
         if (g.window) SDL_DestroyWindow(g.window);
@@ -1671,7 +1687,7 @@ namespace
 #endif
                                     (g.fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
         if (!g.window) { LOGW("vulkan: no window (%s)", SDL_GetError()); return false; }
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
         // Held from the first moment the window has the keyboard. Without
         // this the cursor walked out of the window as the player looked round,
         // and stopped turning the view at the screen's edge.
@@ -1743,7 +1759,7 @@ namespace
                 g.shown = true;
             }
             SDL_Event event;
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
             // A menu came up or went away since the last time round.
             if (g_mouse.used) HoldMouse();
 #endif
@@ -1814,7 +1830,7 @@ namespace
                         g.fullscreen = !g.fullscreen;
                     }
                 }
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
                 // F2 gives the cursor back without leaving the window -- to
                 // drag or resize it, say -- and takes it again. So does a
                 // click in the window, on the button's way up, so that the
@@ -1975,7 +1991,7 @@ void vk::WaitForDisplay(uint64_t serial, bool (*meanwhile)())
     // wake-up is not added to every frame after it.
     if (now < earliest)
     {
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
         // Windows wakes a sleeper to the millisecond at best, a quarter of a
         // 240 Hz period: the end of the wait is waited out awake.
         std::this_thread::sleep_until(earliest - std::chrono::milliseconds(2));
@@ -2031,7 +2047,9 @@ void vk::StopPresenting()
 void vk::Stop()
 {
     StopPresenting();
+#ifndef __APPLE__
     Teardown();
+#endif
 }
 
 bool vk::Running() { return g.running.load(); }
@@ -2040,7 +2058,7 @@ uint64_t vk::PresentedFrames() { return g.presented.load(); }
 void vk::TakeMouse(bool menu, Mouse& out)
 {
     out = {};
-#ifdef _WIN32
+#if defined(_WIN32) || defined(__APPLE__)
     std::lock_guard lock(g_mouse.lock);
     g_mouse.pointing = menu;
     const float dx = std::exchange(g_mouse.dx, 0.0f), dy = std::exchange(g_mouse.dy, 0.0f);

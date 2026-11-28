@@ -1,3 +1,12 @@
+#ifndef MW2_UPDATE_SHA256_PATCH_MP
+#define MW2_UPDATE_SHA256_PATCH_MP nullptr
+#endif
+#ifndef MW2_UPDATE_SHA256_DLC1_UI_MP
+#define MW2_UPDATE_SHA256_DLC1_UI_MP nullptr
+#endif
+#ifndef MW2_UPDATE_SHA256_DLC2_UI_MP
+#define MW2_UPDATE_SHA256_DLC2_UI_MP nullptr
+#endif
 #include "setup.h"
 #include "disc.h"
 #include "download.h"

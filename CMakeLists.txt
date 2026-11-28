@@ -887,6 +887,7 @@ add_executable(translate-shader
     "${CMAKE_SOURCE_DIR}/tools/translate_shader.cpp"
     "${CMAKE_SOURCE_DIR}/runtime/gpu/vulkan/shader_translator.cpp"
     "${CMAKE_SOURCE_DIR}/runtime/gpu/vulkan/pipeline.cpp"
+        "${CMAKE_SOURCE_DIR}/runtime/gpu/vulkan/bc_decoder.cpp"
     # The device this tool brings up is the runtime's own, so it answers for the
     # same Snapdragon workaround (bc_decoder.cpp, vk::bc::AdrenoMode).
     "${CMAKE_SOURCE_DIR}/runtime/gpu/vulkan/bc_decoder.cpp"
@@ -1063,7 +1064,8 @@ if(MW2_USE_SDL)
         "${XENON}/thirdparty/libmspack/libmspack/mspack/lzxd.c"
         "${XENON}/thirdparty/tiny-AES-c/aes.c")
     set_target_properties(launcher PROPERTIES OUTPUT_NAME mw2-launcher)
-    target_include_directories(launcher PRIVATE
+    target_sources(launcher PRIVATE "${CMAKE_SOURCE_DIR}/runtime/gpu/vulkan/bc_decoder.cpp")
+    target_include_directories(launcher PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/runtime
         "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends"
         "${XENON}/XenonUtils" "${XENON}/thirdparty/simde"
         "${XENON}/thirdparty/libmspack/libmspack/mspack"
@@ -1087,19 +1089,19 @@ if(MW2_USE_SDL)
             add_dependencies(launcher vulkan_import_library)
         endif()
     endif()
-    target_include_directories(launcher PRIVATE "${zlib_SOURCE_DIR}" "${zlib_BINARY_DIR}")
+    target_include_directories(launcher PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/runtime "${zlib_SOURCE_DIR}" "${zlib_BINARY_DIR}")
     if(WIN32)
         # The program's icon, as Explorer and the taskbar show it.
         enable_language(RC)
         target_sources(launcher PRIVATE "${CMAKE_SOURCE_DIR}/launcher/icon/launcher.rc")
-        target_include_directories(launcher PRIVATE "${CMAKE_SOURCE_DIR}/launcher/compat")
+        target_include_directories(launcher PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/runtime "${CMAKE_SOURCE_DIR}/launcher/compat")
         target_link_libraries(launcher PRIVATE urlmon)
         target_link_options(launcher PRIVATE -static)
         if(NOT MW2_DIAGNOSTICS)
             target_link_options(launcher PRIVATE -mwindows)
         endif()
     else()
-        target_link_libraries(launcher PRIVATE pthread)
+        target_link_libraries(launcher PRIVATE pthread iconv)
         if(MW2_PORTABLE)
             target_link_options(launcher PRIVATE -static-libstdc++ -static-libgcc)
         endif()
