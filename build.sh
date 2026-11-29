@@ -1,6 +1,10 @@
 #!/bin/bash
+if [ "$(uname -s)" = "Darwin" ]; then
+    export CC="${CC:-clang}"
+    export CXX="${CXX:-clang++}"
+fi
 # End-to-end MW2 (Xbox 360) -> native x86-64 recompilation.
-#   Prereqs: cmake ninja-build clang-18 lld-18   (apt)
+#   Prereqs: cmake ninja-build ${CC:-clang} lld-18   (apt)
 #   Input:   the retail ISO; everything else is derived.
 #   TITLE=sp (default) builds default.xex, the campaign and special ops, into
 #   build/; TITLE=mp builds default_mp.xex, the multiplayer, into build-mp/.
@@ -52,7 +56,7 @@ export MW2_VERSION=$VERSION
 DIAGNOSTICS=ON
 PORTABLE=OFF
 if [ -n "$RELEASE" ] && [ "$RELEASE" != 0 ]; then BUILD=$BUILD-release; DIAGNOSTICS=OFF; PORTABLE=ON; fi
-TOOLCHAIN="-DCMAKE_C_COMPILER=clang-18 -DCMAKE_CXX_COMPILER=clang++-18"
+TOOLCHAIN="-DCMAKE_C_COMPILER=${CC:-clang} -DCMAKE_CXX_COMPILER=${CXX:-clang++}"
 EXE=mw2
 if [ -n "$WINDOWS" ] && [ "$WINDOWS" != 0 ]; then
     [ -d "$LLVM_MINGW" ] || { echo "WINDOWS=1 needs LLVM_MINGW=<llvm-mingw folder>"; exit 1; }
@@ -78,7 +82,7 @@ fi
 
 echo "==> 2. build XenonRecomp / XenonAnalyse"
 cmake -B XenonRecomp/build -S XenonRecomp -G Ninja -DCMAKE_BUILD_TYPE=Release \
-      -DCMAKE_C_COMPILER=clang-18 -DCMAKE_CXX_COMPILER=clang++-18 >/dev/null
+      -DCMAKE_C_COMPILER=${CC:-clang} -DCMAKE_CXX_COMPILER=${CXX:-clang++} >/dev/null
 cmake --build XenonRecomp/build -j"$(nproc)" >/dev/null
 
 echo "==> 3. extract the executables from the ISO (XDVDFS)"
@@ -126,7 +130,7 @@ if [ "$VERSION" = tu6 ]; then
     # XenonRecomp's own patcher, from the command line: XenonAnalyse reads the
     # patched executable before XenonRecomp would make it.
     if [ ! -x XenonRecomp/build/xexpatch ]; then
-        clang++-18 -std=c++20 -O1 -IXenonRecomp/XenonUtils -IXenonRecomp/thirdparty/simde tools/xexpatch.cpp \
+        ${CXX:-clang++} -std=c++20 -O1 -IXenonRecomp/XenonUtils -IXenonRecomp/thirdparty/simde tools/xexpatch.cpp \
             XenonRecomp/build/XenonUtils/libXenonUtils.a XenonRecomp/build/thirdparty/disasm/libdisasm.a \
             -o XenonRecomp/build/xexpatch
     fi

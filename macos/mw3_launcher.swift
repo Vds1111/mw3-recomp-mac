@@ -358,95 +358,32 @@ let openDlcBtn = NSButton(title: "Open DLC Folder", target: dlcHandler, action: 
 openDlcBtn.frame = NSRect(x: 206, y: y, width: 160, height: 30); openDlcBtn.bezelStyle = .rounded; t4.addSubview(openDlcBtn)
 // ================= LAUNCH BUTTON =================
 class LaunchHandler: NSObject {
-@objc func playClicked() {
-// Save camos/options.txt
-let camosDir = saveDir + "/camos"
-try? FileManager.default.createDirectory(atPath: camosDir, withIntermediateDirectories: true)
-let optPath = camosDir + "/options.txt"
-var optLines = ((try? String(contentsOfFile: optPath, encoding: .utf8)) ?? "").components(separatedBy: .newlines).filter { !$0.isEmpty && !$0.hasPrefix("animate-gold=") }
-if animGoldChk.state == .on { optLines.append("animate-gold=1") }
-try? (optLines.joined(separator: "\n") + (optLines.isEmpty ? "" : "\n")).write(toFile: optPath, atomically: true, encoding: .utf8)
-let netVals = ["none", "server", "lan", "steam"]
-let netVal = netVals[netPop.indexOfSelectedItem]
-let botsVal = String(botPop.indexOfSelectedItem)
-let skillVal = String(skillPop.indexOfSelectedItem)
-let modeVals = ["", "arena", "oneflag", "gtnw"]
-let modeVal = modeVals[modePop.indexOfSelectedItem]
-let gravVal = gravPop.titleOfSelectedItem!.components(separatedBy: " ").first!
-let spdVal = spdPop.titleOfSelectedItem!.replacingOccurrences(of: "%", with: "")
-let jmpVal = jmpPop.titleOfSelectedItem!.components(separatedBy: " ").first!
-let fovVal = fovPop.titleOfSelectedItem!.components(separatedBy: " ").first!
-var fpsVal = String(fpsPop.titleOfSelectedItem!.components(separatedBy: " ").first!)
-var scaleVal = scalePop.indexOfSelectedItem == 1 ? "2" : "1"
-var shdIdx = shdPop.indexOfSelectedItem
-var sceneIdx = scenePop.indexOfSelectedItem
-// Apply Graphics Preset overrides if selected
-switch presetPop.indexOfSelectedItem {
-case 1: fpsVal = "0"; shdIdx = 2; scaleVal = "1"; sceneIdx = 0 // Automatic
-case 2: fpsVal = "30"; shdIdx = 1; scaleVal = "1"; sceneIdx = 2 // Battery Saver
-case 3: fpsVal = "60"; shdIdx = 2; scaleVal = "1"; sceneIdx = 0 // Balanced
-case 4: fpsVal = "0"; shdIdx = 0; scaleVal = "1"; sceneIdx = 1 // Best Looking
-default: break
+    @objc func playSpClicked() {
+        saveSettings(mode: "sp")
+        NSApp.terminate(nil)
+    }
+    @objc func playClicked() {
+        saveSettings(mode: "mp")
+        NSApp.terminate(nil)
+    }
+    func saveSettings(mode: String) {
+        
+        try? mode.write(toFile: saveDir + "/.launch_mode", atomically: true, encoding: .utf8)
+    }
 }
-let sharpVal = sharpPop.titleOfSelectedItem!.replacingOccurrences(of: "%", with: "").components(separatedBy: " ").first!
-let anisoVal = anisoPop.titleOfSelectedItem!.replacingOccurrences(of: "x", with: "")
-let texVal = texPop.titleOfSelectedItem!.components(separatedBy: " ").first!
-var lines = [
-"MW2_ASYNC_PIPELINES=\(asyncChk.state == .on ? "1" : "0")",
-"MW2_PIPELINE_WAIT_MS=8",
-"MW2_PERSIST_PIPELINE_CACHE=\(persistChk.state == .on ? "1" : "0")",
-"MW2_SCALE=\(scaleVal)",
-"MW2_FOV=\(fovVal)",
-"MW2_FPS_LIMIT=\(fpsVal)",
-"MW2_SHARPEN=\(sharpVal)",
-"MW2_ANISOTROPY=\(anisoVal)",
-"MW2_TEXTURE_BUDGET_MB=\(texVal)",
-"MW2_NETWORK=\(netVal)",
-"MW2_SERVER=\(serverField.stringValue.isEmpty ? "mw3.yassin.app" : serverField.stringValue)",
-"MW2_NAME=\(nameField.stringValue.isEmpty ? "Vds1111" : nameField.stringValue)",
-"MW2_LIVE=\(liveChk.state == .on ? "1" : "0")",
-"MW2_LAN_ACCEPT=\(lanAcceptChk.state == .on ? "1" : "0")",
-"MW2_BOTS=\(botsVal)",
-"MW2_BOT_SKILL=\(skillVal)",
-"MW2_UNLOCK_ALL=\(unlockChk.state == .on ? "1" : "0")",
-"MW2_MAP_VOTE=\(voteChk.state == .on ? "1" : "0")",
-"MW2_VOICE=\(voiceChk.state == .on ? "1" : "0")",
-"MW2_VOICE_PTT=\(pttChk.state == .on ? "1" : "0")",
-"MW2_MATCH_GRAVITY=\(gravVal)",
-"MW2_MATCH_SPEED=\(spdVal)",
-"MW2_MATCH_JUMP=\(jmpVal)",
-"MW2_MATCH_SPRINT=\(sprintChk.state == .on ? "1" : "0")",
-"MW2_MATCH_FALL_DAMAGE=\(fallChk.state == .on ? "0" : "1")",
-"MW2_CUSTOM_MAPS=\(customMapsChk.state == .on ? "1" : "0")",
-"MW2_CUSTOM_CAMOS=\(customCamosChk.state == .on ? "1" : "0")"
-]
-if !passField.stringValue.isEmpty { lines.append("MW2_SERVER_PASSWORD=\(passField.stringValue)") }
-if !ifaceField.stringValue.isEmpty { lines.append("MW2_LAN_IFACE=\(ifaceField.stringValue)") }
-if !dlcField.stringValue.isEmpty { lines.append("MW2_DLC_DIR=\(dlcField.stringValue)") }
-if againstChk.state == .on { lines.append("MW2_BOT_TEAMS=against") }
-if !modeVal.isEmpty { lines.append("MW2_CUT_MODE=\(modeVal)") }
-if fsChk.state == .on { lines.append("MW2_FULLSCREEN=1") }
-if msaaChk.state == .off { lines.append("MW2_NO_MSAA=1") }
-if prewarmChk.state == .on { lines.append("MW2_SHADER_PREWARM_ALL=1") }
-if audioChk.state == .off { lines.append("MW2_NO_AUDIO=1") }
-if shdIdx == 0 { lines.append("MW2_SHADOWS=1") }
-else if shdIdx == 1 { lines.append("MW2_SHADOWS=0") }
-if sceneIdx == 1 {
-lines.append("MW2_SCENE_DYNAMIC=0")
-lines.append("MW2_SCENE=console")
-} else if sceneIdx == 2 {
-lines.append("MW2_SCENE_SHARE=70")
-}
-try? (lines.joined(separator: "\n") + "\n").write(toFile: envPath, atomically: true, encoding: .utf8)
-NSApp.terminate(nil)
-}
-}
+
 let launchHandler = LaunchHandler()
-let playBtn = NSButton(title: "Save & Play Modern Warfare 3 Multiplayer", target: launchHandler, action: #selector(LaunchHandler.playClicked))
-playBtn.frame = NSRect(x: 155, y: 16, width: 300, height: 38)
+let playSpBtn = NSButton(title: "Play Single Player & Spec Ops", target: launchHandler, action: #selector(LaunchHandler.playSpClicked))
+playSpBtn.frame = NSRect(x: 36, y: 16, width: 250, height: 38)
+playSpBtn.bezelStyle = .rounded
+rootView.addSubview(playSpBtn)
+
+let playBtn = NSButton(title: "Play Multiplayer (Default)", target: launchHandler, action: #selector(LaunchHandler.playClicked))
+playBtn.frame = NSRect(x: 304, y: 16, width: 270, height: 38)
 playBtn.bezelStyle = .rounded
 playBtn.keyEquivalent = "\r"
 rootView.addSubview(playBtn)
+
 window.makeKeyAndOrderFront(nil)
 app.activate(ignoringOtherApps: true)
 app.run()
