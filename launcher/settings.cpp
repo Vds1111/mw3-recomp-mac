@@ -346,3 +346,42 @@ std::string settings::Server() { return Kept("MW2_SERVER"); }
 void settings::SetServer(const std::string& address) { Keep("MW2_SERVER", address); }
 std::string settings::ServerPassword() { return Kept("MW2_SERVER_PASSWORD"); }
 void settings::SetServerPassword(const std::string& password) { Keep("MW2_SERVER_PASSWORD", password); }
+
+int settings::Bots() { const std::string v = Kept("MW2_BOTS"); return v.empty() ? 0 : std::clamp(std::atoi(v.c_str()), 0, 17); }
+void settings::SetBots(int count) { count = std::clamp(count, 0, 17); Keep("MW2_BOTS", count ? std::to_string(count) : ""); }
+
+int settings::BotSkill() { const std::string v = Kept("MW2_BOT_SKILL"); return v.empty() ? 1 : std::clamp(std::atoi(v.c_str()), 0, 3); }
+void settings::SetBotSkill(int skill) { skill = std::clamp(skill, 0, 3); Keep("MW2_BOT_SKILL", skill == 1 ? "" : std::to_string(skill)); }
+
+bool settings::BotTeamsAgainst() { return Kept("MW2_BOT_TEAMS") == "against"; }
+void settings::SetBotTeamsAgainst(bool against) { Keep("MW2_BOT_TEAMS", against ? "against" : ""); }
+
+bool settings::UnlockAll() { return Kept("MW2_UNLOCK_ALL") == "1"; }
+void settings::SetUnlockAll(bool on) { Keep("MW2_UNLOCK_ALL", on ? "1" : ""); }
+
+bool settings::MapVote() { return Kept("MW2_MAP_VOTE") == "1"; }
+void settings::SetMapVote(bool on) { Keep("MW2_MAP_VOTE", on ? "1" : ""); }
+
+bool settings::Voice() { return Kept("MW2_VOICE") == "1"; }
+void settings::SetVoice(bool on) { Keep("MW2_VOICE", on ? "1" : ""); }
+
+bool settings::AsyncPipelines() { const std::string v = Kept("MW2_ASYNC_PIPELINES"); return v.empty() || v != "0"; }
+void settings::SetAsyncPipelines(bool on) { Keep("MW2_ASYNC_PIPELINES", on ? "1" : "0"); }
+
+std::string settings::CutMode() { return Kept("MW2_CUT_MODE"); }
+void settings::SetCutMode(const std::string& mode) { Keep("MW2_CUT_MODE", mode); }
+
+int settings::MatchGravity() { const std::string v = Kept("MW2_MATCH_GRAVITY"); return v.empty() ? 800 : std::clamp(std::atoi(v.c_str()), 50, 3000); }
+void settings::SetMatchGravity(int g) { Keep("MW2_MATCH_GRAVITY", g == 800 ? "" : std::to_string(g)); }
+
+int settings::MatchSpeed() { const std::string v = Kept("MW2_MATCH_SPEED"); return v.empty() ? 100 : std::clamp(std::atoi(v.c_str()), 25, 400); }
+void settings::SetMatchSpeed(int pct) { Keep("MW2_MATCH_SPEED", pct == 100 ? "" : std::to_string(pct)); }
+
+int settings::MatchJump() { const std::string v = Kept("MW2_MATCH_JUMP"); return v.empty() ? 39 : std::clamp(std::atoi(v.c_str()), 10, 1000); }
+void settings::SetMatchJump(int j) { Keep("MW2_MATCH_JUMP", j == 39 ? "" : std::to_string(j)); }
+
+bool settings::MatchSprint() { return Kept("MW2_MATCH_SPRINT") == "1"; }
+void settings::SetMatchSprint(bool on) { Keep("MW2_MATCH_SPRINT", on ? "1" : ""); }
+
+bool settings::MatchFallDamage() { return Kept("MW2_MATCH_FALL_DAMAGE") != "0"; }
+void settings::SetMatchFallDamage(bool on) { Keep("MW2_MATCH_FALL_DAMAGE", on ? "" : "0"); }

@@ -143,4 +143,32 @@ namespace settings
     // line, empty when it says there is none.
     std::optional<std::string> PcGame();
     void SetPcGame(const std::string& folder);
+
+    // Android-parity multiplayer & shader settings
+    int Bots();
+    void SetBots(int count);
+    int BotSkill();
+    void SetBotSkill(int skill);
+    bool BotTeamsAgainst();
+    void SetBotTeamsAgainst(bool against);
+    bool UnlockAll();
+    void SetUnlockAll(bool on);
+    bool MapVote();
+    void SetMapVote(bool on);
+    bool Voice();
+    void SetVoice(bool on);
+    bool AsyncPipelines();
+    void SetAsyncPipelines(bool on);
+    std::string CutMode();
+    void SetCutMode(const std::string& mode);
+    int MatchGravity();
+    void SetMatchGravity(int g);
+    int MatchSpeed();
+    void SetMatchSpeed(int pct);
+    int MatchJump();
+    void SetMatchJump(int j);
+    bool MatchSprint();
+    void SetMatchSprint(bool on);
+    bool MatchFallDamage();
+    void SetMatchFallDamage(bool on);
 }

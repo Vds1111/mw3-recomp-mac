@@ -60,14 +60,19 @@ namespace
 #else
     int g_socket = -1;
 
-    // In the abstract namespace: no file, and gone with its process.
     socklen_t Address(sockaddr_un& address)
     {
         const std::string name = Name();
         address = {};
         address.sun_family = AF_UNIX;
+#ifdef __APPLE__
+        const std::string path = "/tmp/" + name + ".sock";
+        std::snprintf(address.sun_path, sizeof(address.sun_path), "%s", path.c_str());
+        return socklen_t(offsetof(sockaddr_un, sun_path) + std::strlen(address.sun_path) + 1);
+#else
         std::memcpy(address.sun_path + 1, name.data(), name.size());
         return socklen_t(offsetof(sockaddr_un, sun_path) + 1 + name.size());
+#endif
     }
 #endif
 }
@@ -90,6 +95,9 @@ bool single::Claim(bool takeOver)
     {
         const int s = socket(AF_UNIX, SOCK_STREAM | SOCK_NONBLOCK | SOCK_CLOEXEC, 0);
         if (s < 0) return false;
+        #ifdef __APPLE__
+        unlink(address.sun_path);
+#endif
         if (bind(s, reinterpret_cast<const sockaddr*>(&address), length) == 0 && listen(s, 4) == 0)
         {
             g_socket = s;

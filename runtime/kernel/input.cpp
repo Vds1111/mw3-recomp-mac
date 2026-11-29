@@ -226,14 +226,13 @@ namespace
         { SDL_SCANCODE_UP, BTN_DPAD_UP },     { SDL_SCANCODE_DOWN, BTN_DPAD_DOWN },
         { SDL_SCANCODE_LEFT, BTN_DPAD_LEFT }, { SDL_SCANCODE_RIGHT, BTN_DPAD_RIGHT },
         { SDL_SCANCODE_Z, BTN_A },            { SDL_SCANCODE_X, BTN_B },
-        { SDL_SCANCODE_C, BTN_X },            { SDL_SCANCODE_V, BTN_Y },
         { SDL_SCANCODE_Q, BTN_LB },           { SDL_SCANCODE_E, BTN_RB },
         { SDL_SCANCODE_HOME, signin::kGuide },
         // Standard PC bindings beside them
         { SDL_SCANCODE_SPACE, BTN_A },        { SDL_SCANCODE_LCTRL, BTN_B },
         { SDL_SCANCODE_R, BTN_X },            { SDL_SCANCODE_F, BTN_X },
         { SDL_SCANCODE_1, BTN_Y },            { SDL_SCANCODE_2, BTN_Y },
-        { SDL_SCANCODE_LSHIFT, BTN_LTHUMB },
+        { SDL_SCANCODE_LSHIFT, BTN_LTHUMB },   { SDL_SCANCODE_V, BTN_RTHUMB },
         { SDL_SCANCODE_4, BTN_LB },           { SDL_SCANCODE_G, BTN_RB },
     };
 
@@ -436,7 +435,14 @@ namespace
             if (menu) b |= BTN_A;
             else triggers[1] = 255;
         }
-        if (right.Held(buttons & SDL_BUTTON_RMASK, menu, false))
+        static bool s_adsToggled = false;
+        static bool s_prevRmbHeld = false;
+        const bool rmbHeld = right.Held(buttons & SDL_BUTTON_RMASK, menu, false);
+        if (menu) s_adsToggled = false;
+        else if (rmbHeld && !s_prevRmbHeld) s_adsToggled = !s_adsToggled;
+        s_prevRmbHeld = rmbHeld;
+        const bool* kbd = SDL_GetKeyboardState(nullptr); if (kbd[SDL_SCANCODE_LSHIFT] || kbd[SDL_SCANCODE_R]) s_adsToggled = false;
+        if (s_adsToggled)
         {
             if (menu) b |= BTN_B;
             else triggers[0] = 255;
@@ -902,7 +908,7 @@ PPC_FUNC(__imp__XamInputGetState)
                 if (isDown(VK_SPACE) || isDown('Z') || isDown(VK_RETURN)) b |= BTN_A;
                 if (isDown(VK_CONTROL) || isDown('X'))                    b |= BTN_B;
                 if (isDown('C') || isDown('R') || isDown('F'))            b |= BTN_X;
-                if (isDown('V') || isDown('1') || isDown('2') || isDown('Y')) b |= BTN_Y;
+                if (isDown('1') || isDown('2') || isDown('Y')) b |= BTN_Y;
 
                 if (isDown('Q') || isDown('4'))                           b |= BTN_LB;
                 if (isDown('G') || isDown('E'))                           b |= BTN_RB;

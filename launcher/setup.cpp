@@ -229,6 +229,12 @@ namespace
 
 fs::path setup::GameFolder()
 {
+#ifdef __APPLE__
+    std::error_code mac_gf_ec;
+    if (fs::is_regular_file("game/code_post_gfx_mp.ff", mac_gf_ec)) return "game";
+    if (fs::is_regular_file("mw2/game/code_post_gfx_mp.ff", mac_gf_ec)) return "mw2/game";
+    if (fs::is_regular_file("../Resources/mw2/game/code_post_gfx_mp.ff", mac_gf_ec)) return "../Resources/mw2/game";
+#endif
     // The executables' own folder: the launcher runs with it current
     // (main.cpp moves there at start-up).
     std::error_code ec;
@@ -297,6 +303,11 @@ bool setup::UsesUpdate() { return true; }
 
 setup::State setup::Detect()
 {
+#ifdef __APPLE__
+    std::error_code mac_ec;
+    if (fs::is_regular_file(GameFolder() / "code_post_gfx_mp.ff", mac_ec))
+        return State::Installed;
+#endif
     // Each executable is the installed one, or the disc's and waiting for the
     // update, or something else.
     bool installed = true, known = true;

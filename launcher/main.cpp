@@ -349,7 +349,7 @@ namespace
         Graphics, Fullscreen, AspectRatio, Resolution, Stretch, Antialiasing, Anisotropy, Shadows, FpsLimit, Fov,
         // The network screen: which service, and the server's address and password, typed;
         // and who this machine is on a local network and what it joins.
-        Network, NextNetwork, ServerAddress, ServerPassword, LanAccept, NetName, NetJoin, NetIface,
+        Network, NextNetwork, ServerAddress, ServerPassword, LanAccept, NetName, NetJoin, NetIface, BotsCount, BotSkill, BotTeams, UnlockAll, MapVote, VoiceChat, AsyncPipelines, CutMode, MatchGravity, MatchSpeed, MatchJump, MatchSprint, MatchFallDamage,
         // The maps screen; CUSTOM MAPS turned on asks first, on a screen of its own.
         Maps, CustomMaps, CustomMapsOn, CustomMapsCancel, PcGame,
         // and its maps: one shown at a time, put in or out of the game, removed after a question.
@@ -823,6 +823,53 @@ namespace
             case Action::LanAccept:
                 settings::SetLanAccept(!settings::LanAccept());
                 break;
+            case Action::BotsCount:
+                settings::SetBots((settings::Bots() + 1) % 18);
+                break;
+            case Action::BotSkill:
+                settings::SetBotSkill((settings::BotSkill() + 1) % 4);
+                break;
+            case Action::BotTeams:
+                settings::SetBotTeamsAgainst(!settings::BotTeamsAgainst());
+                break;
+            case Action::UnlockAll:
+                settings::SetUnlockAll(!settings::UnlockAll());
+                break;
+            case Action::MapVote:
+                settings::SetMapVote(!settings::MapVote());
+                break;
+            case Action::VoiceChat:
+                settings::SetVoice(!settings::Voice());
+                break;
+            case Action::AsyncPipelines:
+                settings::SetAsyncPipelines(!settings::AsyncPipelines());
+                break;
+            case Action::CutMode: {
+                const std::string cur = settings::CutMode();
+                settings::SetCutMode(cur.empty() ? "arena" : cur == "arena" ? "oneflag" : cur == "oneflag" ? "gtnw" : "");
+                break;
+            }
+            case Action::MatchGravity: {
+                const int g = settings::MatchGravity();
+                settings::SetMatchGravity(g == 800 ? 400 : g == 400 ? 200 : g == 200 ? 1600 : 800);
+                break;
+            }
+            case Action::MatchSpeed: {
+                const int s = settings::MatchSpeed();
+                settings::SetMatchSpeed(s == 100 ? 130 : s == 130 ? 175 : s == 175 ? 250 : s == 250 ? 60 : 100);
+                break;
+            }
+            case Action::MatchJump: {
+                const int j = settings::MatchJump();
+                settings::SetMatchJump(j == 39 ? 80 : j == 80 ? 160 : j == 160 ? 320 : 39);
+                break;
+            }
+            case Action::MatchSprint:
+                settings::SetMatchSprint(!settings::MatchSprint());
+                break;
+            case Action::MatchFallDamage:
+                settings::SetMatchFallDamage(!settings::MatchFallDamage());
+                break;
             case Action::NetName:
                 StartTyping(Field::LanName, settings::LanName());
                 break;
@@ -1253,6 +1300,9 @@ namespace
                 std::string("How wide the game's view is: now ") + std::to_string(fov) +
                 (fov == settings::kConsoleFov ? ", the console's own." : ", where the console's is 65.") +
                 "\n\nWider shows more and needs a faster computer.");
+            const bool asyncPipe = settings::AsyncPipelines();
+            add(Action::AsyncPipelines, std::string("BACKGROUND SHADERS ") + (asyncPipe ? "ON" : "OFF"), "BACKGROUND SHADERS",
+                "Compiles new Metal/Vulkan shader pipelines in the background so gameplay stays smooth without stutter.");
             add(Action::Back, "BACK", "", "")->shown.ruleAbove = true;
             return entries;
         }
@@ -1335,6 +1385,33 @@ namespace
                 (accept ? "it joins without asking." : "it only logs the invitation.") +
                 "\n\nChoose to switch it " + (accept ? "off." : "on.") +
                 " Both sides need to hear each other first: same network, firewall open.");
+            const int bots = settings::Bots();
+            add(Action::BotsCount, "BOTS " + std::to_string(bots), "BOTS",
+                "How many bots join matches you host automatically (0 = manual via in-game console ~ with bots + or bots <n>).");
+            static constexpr const char* kSkillNames[] = { "RECRUIT", "REGULAR", "HARDENED", "VETERAN" };
+            add(Action::BotSkill, std::string("BOT SKILL ") + kSkillNames[settings::BotSkill()], "BOT SKILL",
+                "Bot reaction speed and aim accuracy: Recruit, Regular, Hardened, or Veteran.");
+            add(Action::BotTeams, std::string("BOT TEAMS ") + (settings::BotTeamsAgainst() ? "AGAINST" : "AUTO"), "BOT TEAMS",
+                "AUTO balances bots across both teams; AGAINST puts every bot on the enemy team.");
+            add(Action::UnlockAll, std::string("UNLOCK ALL ") + (settings::UnlockAll() ? "ON" : "OFF"), "UNLOCK ALL",
+                "Unlocks every weapon, attachment, camo (Gold, Marine, Winter), perk, killstreak, title, emblem, and 15 custom classes.");
+            add(Action::MapVote, std::string("MAP VOTE ") + (settings::MapVote() ? "ON" : "OFF"), "MAP VOTE",
+                "Lets players vote on the next map after every multiplayer match.");
+            add(Action::VoiceChat, std::string("VOICE CHAT ") + (settings::Voice() ? "ON" : "OFF"), "VOICE CHAT",
+                "Enables microphone voice chat in multiplayer lobbies and matches.");
+            const std::string cm = settings::CutMode();
+            add(Action::CutMode, "CUT MODE " + (cm.empty() ? std::string("NORMAL") : Upper(cm)), "CUT GAME MODES",
+                "Switches matches you host between normal modes and MW3 cut modes: ARENA, ONEFLAG (One-Flag CTF), or GTNW (Global Thermonuclear War).");
+            add(Action::MatchGravity, "GRAVITY " + std::to_string(settings::MatchGravity()), "MATCH GRAVITY",
+                "Gravity for matches you host (800 = normal, 400 = low, 200 = moon, 1600 = heavy).");
+            add(Action::MatchSpeed, "SPEED " + std::to_string(settings::MatchSpeed()) + "%", "MATCH MOVE SPEED",
+                "Player movement speed percentage for matches you host (100% = normal).");
+            add(Action::MatchJump, "JUMP HEIGHT " + std::to_string(settings::MatchJump()), "MATCH JUMP HEIGHT",
+                "Jump height for matches you host (39 = normal).");
+            add(Action::MatchSprint, std::string("UNLIMITED SPRINT ") + (settings::MatchSprint() ? "ON" : "OFF"), "UNLIMITED SPRINT",
+                "Gives every player in matches you host unlimited Marathon sprint.");
+            add(Action::MatchFallDamage, std::string("FALL DAMAGE ") + (settings::MatchFallDamage() ? "ON" : "OFF"), "FALL DAMAGE",
+                "Enables or disables fall damage in matches you host.");
             add(Action::Back, "BACK", "", "")->shown.ruleAbove = true;
             return entries;
         }
@@ -1808,7 +1885,7 @@ namespace
             scale = std::min(1.0f, std::min(bounds.w / 1320.0f, bounds.h / 780.0f));
         App app;
         SDL_Renderer* renderer = nullptr;
-        if (!SDL_CreateWindowAndRenderer("Modern Warfare 2", int(1280 * scale), int(720 * scale), 0, &app.window, &renderer))
+        if (!SDL_CreateWindowAndRenderer("Modern Warfare 3", int(1280 * scale), int(720 * scale), 0, &app.window, &renderer))
         {
             SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Modern Warfare 2", SDL_GetError(), nullptr);
             return 1;
@@ -1818,7 +1895,7 @@ namespace
             SDL_SetWindowIcon(app.window, icon);
             SDL_DestroySurface(icon);
         }
-        SDL_SetRenderVSync(renderer, 1);
+        SDL_SetRenderVSync(renderer, 0);
         // In front, with the keyboard's focus: SDL hears no controller for a
         // window that has not got it, and a window the system opened behind
         // another -- it does when the program starting it was not in front --
@@ -2128,6 +2205,9 @@ namespace
             ui::DrawBackdrop(renderer, backdrop, double(SDL_GetTicks()) / 1000.0);
             ImGui_ImplSDLRenderer3_RenderDrawData(ImGui::GetDrawData(), renderer);
             SDL_RenderPresent(renderer);
+#ifdef __APPLE__
+            SDL_Delay(16);
+#endif
         }
         app.KeepMoved();    // the window closed on the profile screen
         app.job.reset();    // waits for a job that was told to stop
