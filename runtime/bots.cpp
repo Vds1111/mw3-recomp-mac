@@ -162,6 +162,38 @@ namespace
         return on;
     }
 
+
+    int GetDvarInt(PPCContext& ctx, uint8_t* base, uint32_t scratch, const char* name)
+    {
+#ifdef T_Dvar_GetInt
+        const size_t n = std::strlen(name) + 1;
+        std::memcpy(base + scratch, name, n);
+        const PPCContext saved = ctx;
+        ctx.r3.u64 = scratch;
+        GUEST_FUNC(T_Dvar_GetInt)(ctx, base);
+        const int val = int(int32_t(ctx.r3.u32));
+        ctx = saved;
+        return val;
+#else
+        return 0;
+#endif
+    }
+
+    void SetDvarStr(PPCContext& ctx, uint8_t* base, uint32_t scratch, const char* name, const char* val)
+    {
+#ifdef T_Dvar_SetStringByName
+        const size_t n1 = std::strlen(name) + 1;
+        const size_t n2 = std::strlen(val) + 1;
+        std::memcpy(base + scratch, name, n1);
+        std::memcpy(base + scratch + 64, val, n2);
+        const PPCContext saved = ctx;
+        ctx.r3.u64 = scratch;
+        ctx.r4.u64 = scratch + 64;
+        GUEST_FUNC(T_Dvar_SetStringByName)(ctx, base);
+        ctx = saved;
+#endif
+    }
+
     struct Vec { float x = 0, y = 0, z = 0; };
 
     float Wrap(float degrees)
@@ -860,6 +892,20 @@ namespace
                      bot.target >= 0 ? Name(bot.target) : "");
         }
 
+        if (GetDvarInt(ctx, base, cmd + 0x80, "bw_on") > 0) {
+            char dname[32];
+            std::snprintf(dname, sizeof dname, "bw_b%d", slot);
+            buttons = uint32_t(GetDvarInt(ctx, base, cmd + 0x80, dname));
+            std::snprintf(dname, sizeof dname, "bw_f%d", slot);
+            forward = std::clamp(GetDvarInt(ctx, base, cmd + 0x80, dname), -127, 127);
+            std::snprintf(dname, sizeof dname, "bw_r%d", slot);
+            right = std::clamp(GetDvarInt(ctx, base, cmd + 0x80, dname), -127, 127);
+            std::snprintf(dname, sizeof dname, "bw_p%d", slot);
+            bot.pitch = float(GetDvarInt(ctx, base, cmd + 0x80, dname)) / 100.0f;
+            std::snprintf(dname, sizeof dname, "bw_y%d", slot);
+            bot.yaw = float(GetDvarInt(ctx, base, cmd + 0x80, dname)) / 100.0f;
+        }
+
         const auto angle = [](float degrees) { return uint32_t(int32_t(std::lround(degrees * (65536.0f / 360.0f)))) & 0xFFFFu; };
         std::memset(base + cmd, 0, T_USERCMD_SIZE);
         // The stock think's time base: four frames behind the server.
@@ -903,6 +949,12 @@ namespace
             if (state == 0) { freeSlot = i; continue; }
             if (IsBot(i)) { ++bots; highestBot = i; }
             else ++players;
+        }
+
+        // Bot Warfare GSC spawn request bridge
+        if (GetDvarInt(ctx, base, cmd + 0x80, "bw_spawn") > 0) {
+            SetDvarStr(ctx, base, cmd + 0x80, "bw_spawn", "0");
+            Wanted().count = std::min(Wanted().count.load() + 1, kMostBots);
         }
 
         // A player always has a slot: the bots give way.
@@ -963,7 +1015,7 @@ GUEST_HOOK(T_SV_BotUserMoves)
 #endif
     if (!g_engaged) {
         // Untouched until a bot is asked for: the stock think has nobody to move.
-        if (Wanted().count.load() <= 0) { GUEST_ORIG(T_SV_BotUserMoves)(ctx, base); return; }
+        if (Wanted().count.load() <= 0 && GetDvarInt(ctx, base, 0x82000100, "bw_on") <= 0) { GUEST_ORIG(T_SV_BotUserMoves)(ctx, base); return; }
         g_engaged = true;
     }
     const PPCContext saved = ctx;

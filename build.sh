@@ -83,15 +83,26 @@ fi
 echo "==> 2. build XenonRecomp / XenonAnalyse"
 cmake -B XenonRecomp/build -S XenonRecomp -G Ninja -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_C_COMPILER=${CC:-clang} -DCMAKE_CXX_COMPILER=${CXX:-clang++} >/dev/null
-cmake --build XenonRecomp/build -j"$(nproc)" >/dev/null
+cmake --build XenonRecomp/build -j"$(sysctl -n hw.ncpu)" >/dev/null
 
-echo "==> 3. extract the executables from the ISO (XDVDFS)"
+echo "==> 3. extract the executables
+mkdir -p mw2/tu0 && cp -n mw3/tu0/*.xex mw2/tu0/ 2>/dev/null || true from the ISO (XDVDFS)"
 mkdir -p $DISC
 if [ ! -f $DISC/default.xex ] || [ ! -f $DISC/default_mp.xex ]; then
     [ -f "$ISO" ] || { echo "no ISO at $ISO, and no $DISC/default.xex + $DISC/default_mp.xex: set ISO=..."; exit 1; }
     python3 tools/xdvdfs.py "$ISO" $DISC default.xex default_mp.xex
 fi
 
+# Skip extraction if REGENERATE=0 or ppc_mw3/ppc_mw3_mp already exists
+if [ ! -f $DISC/default.xex ] || [ ! -f $DISC/default_mp.xex ]; then
+    [ -e "$ISO" ] || { echo "no ISO at $ISO, and no $DISC/default.xex + $DISC/default_mp.xex: set ISO=..."; exit 1; }
+fi
+
+# Skip extraction if REGENERATE=0 or ppc_mw3/ppc_mw3_mp already exists
+if [ "${REGENERATE:-1}" = "0" ] || [ -f "$PPC/ppc_mw3.cpp" ] || [ -f "$PPC/mpc_mw3.cpp" ]; then
+    echo "    skipping XEX extraction (REGENERATE=0 or ppc_* already exists)"
+    exit 0
+fi
 # Every fastfile on the disc, ~5.9 GB with the .pak archives beside them. A
 # missing one is not a missing level: the title asks for the zone, is told the
 # file is not there, reports a dirty disc and then falls over. Extracting the
@@ -120,7 +131,7 @@ EOF
 fi
 echo "    $(ls mw2/game | wc -l) files in mw2/game"
 
-if [ "$VERSION" = tu6 ]; then
+if [ -n "${TU:-}" ] || [ -f "$UPDATE/default.xexp" ] || [ -f "$UPDATE/default_mp.xexp" ]; then
     echo "==> 3b. apply the title update"
     mkdir -p $UPDATE
     if [ ! -f $UPDATE/default.xexp ] || [ ! -f $UPDATE/default_mp.xexp ]; then
@@ -192,7 +203,7 @@ if [ "$BUILD" != build ]; then
 fi
 cmake -B $BUILD -G Ninja -DCMAKE_BUILD_TYPE=Release -DMW2_TITLE=$TITLE -DMW2_VERSION=$VERSION -DMW2_DIAGNOSTICS=$DIAGNOSTICS -DMW2_PORTABLE=$PORTABLE -DMW2_RELEASE_TAG=${RELEASE_TAG:-} $FETCHED $CMAKE_EXTRA \
       $TOOLCHAIN >/dev/null
-cmake --build $BUILD -j"$(nproc)" ${TARGETS:+--target $TARGETS}
+cmake --build $BUILD -j"$(sysctl -n hw.ncpu)" ${TARGETS:+--target $TARGETS}
 ls -la $BUILD/$EXE
 
 echo

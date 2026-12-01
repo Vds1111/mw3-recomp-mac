@@ -51,7 +51,7 @@ namespace
     constexpr size_t kLongestScriptName = 59;
     // What is set aside of the script pool's 2 MB for the mods' code. A
     // Team Deathmatch on a disc map leaves 1260 KB of it unused.
-    constexpr uint32_t kCodeRoom = 384 * 1024;
+    constexpr uint32_t kCodeRoom = 1024 * 1024;
 #ifdef MW3_TITLE_MP
     constexpr const char* kOwnEntries = "scripts/mp/";
 #else

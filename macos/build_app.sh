@@ -20,6 +20,7 @@ rm -rf "$APP"
 mkdir -p "$MACOS" "$RES"
 
 cp build-mw3mp/mw3mp "$MACOS/mw3mp-bin"
+if [ -f "build-mw3sp/mw3sp" ]; then cp build-mw3sp/mw3sp "$MACOS/mw3sp-bin"; fi
 cp /tmp/mw3-settings-ui "$MACOS/mw3-settings-ui"
 
 if [ -f "mw3.icns" ]; then
@@ -64,7 +65,17 @@ if [ -f "$DIR/midas_shim.dylib" ]; then
     export DYLD_INSERT_LIBRARIES="$DIR/midas_shim.dylib"
 fi
 
-exec "$DIR/mw3mp-bin" "$RES/mw3/tu0/default_mp.xex"
+MODE="mp"
+if [ -f "$SAVE_DIR/.launch_mode" ]; then MODE="$(cat "$SAVE_DIR/.launch_mode")"; fi
+if [ "$MODE" = "sp" ]; then
+    if [ ! -f "$DIR/mw3sp-bin" ] || [ ! -f "$RES/mw3/tu0/default.xex" ]; then
+        osascript -e 'display alert "Single Player / Spec Ops Not Installed" message "Place decrypted default.xex in mw3/tu0/default.xex and run TITLE=sp ./build.sh first."'
+        exit 1
+    fi
+    exec "$DIR/mw3sp-bin" "$RES/mw3/tu0/default.xex"
+else
+    exec "$DIR/mw3mp-bin" "$RES/mw3/tu0/default_mp.xex"
+fi
 SH
 chmod +x "$MACOS/mw3mp"
 
