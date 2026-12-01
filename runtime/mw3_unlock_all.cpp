@@ -270,6 +270,8 @@ namespace
 
 // The Prestige shop sells ten custom classes beyond the first five.
 constexpr int32_t kExtraClasses = 10;
+constexpr int32_t kMaxExperience = 1746200;
+constexpr int32_t kMaxPrestige = 20;
 
 // (controller = r3, operands = r4, first operand = r5, result = r6)
 GUEST_HOOK(T_UI_GetPlayerData)
@@ -284,7 +286,7 @@ GUEST_HOOK(T_UI_GetPlayerData)
         return;
     }
 
-    enum { kNeither, kRank, kExperience, kUnlocked, kClasses } which = kNeither;
+    enum { kNeither, kRank, kExperience, kUnlocked, kClasses, kPlayerXP, kPrestige } which = kNeither;
     if (first < 10 && first < PPC_LOAD_U32(operands + 0x50) && PPC_LOAD_U32(operands + first * 8) == 2) {
         if (const uint32_t text = PPC_LOAD_U32(operands + first * 8 + 4)) {
             const char* name = reinterpret_cast<const char*>(base + text);
@@ -292,6 +294,8 @@ GUEST_HOOK(T_UI_GetPlayerData)
             else if (!strcasecmp(name, "weaponXP")) which = kExperience;
             else if (!strcasecmp(name, "killstreakUnlocked") || !strcasecmp(name, "unlockedCamo")) which = kUnlocked;
             else if (!strcasecmp(name, "extraCustomClassesPrestige")) which = kClasses;
+            else if (!strcasecmp(name, "experience")) which = kPlayerXP;
+            else if (!strcasecmp(name, "prestige")) which = kPrestige;
         }
     }
 
@@ -300,8 +304,17 @@ GUEST_HOOK(T_UI_GetPlayerData)
     mw3camo::PlayerDataRead(base, operands, first, result);
     if (which == kNeither || PPC_LOAD_U32(result) != 0) return;
 
-    const int32_t value = which == kUnlocked ? 1 : which == kClasses ? kExtraClasses
-        : which == kRank ? WeaponMaximum(ctx, base).rank : WeaponMaximum(ctx, base).xp;
+    int32_t value = 0;
+    switch (which) {
+        case kUnlocked:   value = 1; break;
+        case kClasses:    value = kExtraClasses; break;
+        case kRank:       value = WeaponMaximum(ctx, base).rank; break;
+        case kExperience: value = WeaponMaximum(ctx, base).xp; break;
+        case kPlayerXP:   value = kMaxExperience; break;
+        case kPrestige:   value = kMaxPrestige; break;
+        default:          return;
+    }
+
     if (int32_t(PPC_LOAD_U32(result + 4)) < value) PPC_STORE_U32(result + 4, uint32_t(value));
 }
 
